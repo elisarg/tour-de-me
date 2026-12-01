@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour-de-me · interactive prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital@1&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="page-head">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 56" aria-hidden="true">
+      <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+      <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+      <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+      <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+    </svg>
+    <div>
+      <div class="brand-word">Tour-de-<span>me</span></div>
+      <div class="brand-tag">A tour made for me.</div>
+    </div>
+  </div>
+  <div class="page-head-right">
+    <span class="ai-badge" title="Live = real Claude calls. Simulated = canned text from simulated_responses.json.">SIMULATED</span>
+    <span class="version-badge" id="version-badge" title="Set by APP_VERSION in app.js">—</span>
+    <span class="proto-badge">Interactive prototype</span>
+    <button id="btn-restart" class="link-btn" type="button">Restart journey</button>
+  </div>
+</header>
+
+<main class="stage">
+
+  <!-- ====================== PHONE ====================== -->
+  <div class="phone-wrap">
+    <div class="phone" role="application" aria-label="Tour-de-me mobile app">
+      <div class="notch"></div>
+      <div class="status-bar">
+        <span id="status-clock">10:24</span>
+        <span class="status-icons">●●●  ᯤ  ▮</span>
+      </div>
+
+      <div class="viewport" id="viewport">
+
+        <!-- 1. WELCOME -->
+        <section class="screen" id="s-welcome">
+          <div class="sky-hero">
+            <div class="cloud c1"></div><div class="cloud c2"></div>
+            <svg class="balloon-big" viewBox="0 0 40 56" aria-hidden="true">
+              <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+              <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+              <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+              <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+            </svg>
+          </div>
+          <div class="pad">
+            <h1 class="display">Tour-de-<span class="em">me</span></h1>
+            <p class="story">A tour made for me.</p>
+            <p class="body-sm">Itineraries and walks, shaped by you and ready when you are.</p>
+            <p class="inline-note">See your planned trips by logging in.</p>
+            <button class="btn btn-primary" data-go="login">Log in</button>
+            <button class="btn btn-ghost" data-action="guest">Continue as guest</button>
+            <p class="caption center">Free as a guest · no account needed</p>
+            <p class="version-mark"></p>
+          </div>
+        </section>
+
+        <!-- 1b. LOGIN -->
+        <section class="screen" id="s-login">
+          <div class="pad">
+            <button class="back" data-go="welcome">‹ Back</button>
+            <h2 class="h1">Welcome back</h2>
+            <p class="body-sm">We'll reload the preferences from your last tour.</p>
+            <label class="field">
+              <span class="caption">Email</span>
+              <input type="email" id="login-email" value="ana@example.com" autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="caption">Password</span>
+              <input type="password" id="login-pass" value="demo1234" autocomplete="off">
+            </label>
+            <p class="inline-note" id="login-note" hidden></p>
+            <button class="btn btn-primary" data-action="login">Log in</button>
+            <button class="btn btn-ghost" data-action="guest">Continue as guest instead</button>
+          </div>
+        </section>
+
+        <!-- 1.1 HUB (logged in only) -->
+        <section class="screen" id="s-hub">
+          <div class="pad">
+            <h2 class="h1" id="hub-greeting">Hi there</h2>
+            <p class="body-sm" id="hub-sub">What would you like to do?</p>
+            <button class="btn btn-primary hub-btn" data-action="hub-plan">
+              <span class="hub-title">Plan a trip</span>
+              <span class="hub-sub">Multiple days, a tour or more each day</span>
+            </button>
+            <button class="btn btn-ghost hub-btn" data-action="hub-now">
+              <span class="hub-title">Start a tour right now</span>
+              <span class="hub-sub">Where you're standing, in the time you have</span>
+            </button>
+            <button class="btn btn-ghost hub-btn" data-action="hub-trips">
+              <span class="hub-title">See saved trips</span>
+              <span class="hub-sub" id="hub-trips-sub">—</span>
+            </button>
+            <button class="back hub-back" data-action="sign-out">Sign out</button>
+            <p class="version-mark"></p>
+          </div>
+        </section>
+
+        <!-- 2. CONFIRM LOCATION -->
+        <section class="screen" id="s-location">
+          <div class="pad">
+            <h2 class="h1" id="loc-greeting">Hi there</h2>
+            <div class="map-card">
+              <div class="map-chrome"><span>Maps</span><span class="map-attr">&#9733; you &middot; simulated map</span></div>
+              <div class="map-body" id="loc-map"></div>
+            </div>
+            <p class="body" id="loc-prompt">Getting your location…</p>
+            <p class="caption" id="loc-detail"></p>
+            <h3 class="h2" id="loc-question" hidden>Is that right?</h3>
+            <button class="btn btn-primary" data-action="loc-yes" id="btn-loc-yes" disabled>Yes, that's me</button>
+            <button class="btn btn-ghost" data-action="loc-no">No, set it manually</button>
+          </div>
+        </section>
+
+        <!-- 2b. MANUAL LOCATION -->
+        <section class="screen" id="s-location-manual">
+          <div class="pad">
+            <button class="back" data-go="location">‹ Back</button>
+            <h2 class="h1">Where are you?</h2>
+            <label class="field">
+              <span class="caption">Search a place or address</span>
+              <input type="text" id="manual-input" placeholder="Start typing…" autocomplete="off">
+            </label>
+            <div class="autocomplete" id="manual-suggest"></div>
+            <p class="caption">Suggestions come from the simulated maps service.</p>
+          </div>
+        </section>
+
+        <!-- 3. PREFERENCES — one scrollable screen -->
+        <section class="screen" id="s-prefs">
+          <div class="pad pad-sticky">
+            <button class="back" id="prefs-back">‹ Back</button>
+            <h2 class="h1">Tell us what you're after</h2>
+            <p class="body-sm">Everything below already has a sensible default — change what
+              matters to you and skip the rest.</p>
+            <div id="prefs-sections"></div>
+          </div>
+          <div class="sticky-cta">
+            <button class="btn btn-primary" id="btn-start-my-tour">Start my tour</button>
+          </div>
+        </section>
+
+        <!-- 3a. CONFIRM YOUR ANSWERS — own screen, before anything is built -->
+        <section class="screen" id="s-prefs-recap">
+          <div class="pad">
+            <button class="back" id="recap-back">‹ Edit preferences</button>
+            <h2 class="h1">Here's what we'll build from.</h2>
+
+            <section class="receipt">
+              <p class="receipt-head">What we used from your answers</p>
+              <dl class="receipt-rows" id="route-receipt"></dl>
+              <p class="receipt-hedge">We'll do our best to fit all of this. Not every stop and
+                narration will match every preference — we build routes only from places we hold
+                verified material for.</p>
+            </section>
+
+            <button class="btn btn-primary" data-action="confirm-prefs">Confirm and build my tour</button>
+            <button class="btn btn-ghost" id="recap-edit">Go back and edit</button>
+          </div>
+        </section>
+
+        <!-- 3b. GENERATING -->
+        <section class="screen" id="s-generating">
+          <div class="pad center-col">
+            <div class="balloon-float">
+              <svg viewBox="0 0 40 56" aria-hidden="true">
+                <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+                <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+                <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+                <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+              </svg>
+            </div>
+            <h2 class="h1 center">Building your tour</h2>
+            <p class="story center" id="gen-message">Reading your preferences…</p>
+            <div class="wave" id="gen-wave"></div>
+          </div>
+        </section>
+
+        <!-- 4. SUGGESTED ROUTE -->
+        <section class="screen" id="s-route">
+          <div class="pad">
+            <span class="tier-badge" hidden>—</span>
+            <h2 class="h1">Based on that, we built this route. What do you think?</h2>
+            <div class="map-card">
+              <div class="map-chrome"><span id="route-map-label">Maps</span><span class="map-attr">&#9733; you &middot; simulated map</span></div>
+              <div class="map-body" id="route-map"></div>
+            </div>
+            <p class="story" id="route-summary"></p>
+            <div class="route-meta">
+              <div><span class="caption">Estimated duration</span><strong id="route-duration">—</strong></div>
+              <div><span class="caption">Stops</span><strong id="route-stopcount">—</strong></div>
+              <div><span class="caption">Walking</span><strong id="route-walk">—</strong></div>
+            </div>
+            <p class="inline-note" id="route-fit"></p>
+
+            <!-- v10: the stops are edited here, on the screen that shows their
+                 opening hours. Reordering and removing used to live on a
+                 separate screen that showed neither. -->
+            <h3 class="h2">Your stops</h3>
+            <p class="caption">Use the arrows to change the order, or − to drop a stop.
+              Add one at the bottom.</p>
+
+            <!-- how far the FIRST stop actually is from where you are. Sits with
+                 the list because it is about the stop at the top of it. -->
+            <div class="start-walk" id="route-start-walk" hidden></div>
+
+            <ul class="route-stops" id="route-stops"></ul>
+            <p class="caption" id="route-hours-note">Hours can change — check before you go.</p>
+
+            <button class="btn btn-ghost" data-action="open-add">Add a stop</button>
+            <button class="btn btn-primary" data-action="start-tour">Confirm the tour</button>
+          </div>
+        </section>
+
+        <!-- The separate "Edit stops" screen was removed in v10. Reordering,
+             removing and adding all happen on the route screen above, which is
+             also the only screen that shows opening hours. -->
+
+        <!-- 5. WALKING TO NEXT STOP -->
+        <section class="screen" id="s-walking">
+          <div class="pad">
+            <p class="eyebrow" id="walk-eyebrow">Stop 1 of 5</p>
+            <h2 class="h1" id="walk-title">Let's go to the 1st stop</h2>
+            <div class="map-card live">
+              <div class="map-chrome"><span>Maps · live</span><span class="map-attr">simulated navigation</span></div>
+              <div class="map-body" id="walk-map"></div>
+            </div>
+            <div class="route-meta">
+              <div><span class="caption">ETA</span><strong id="walk-eta">—</strong></div>
+              <div><span class="caption">Distance left</span><strong id="walk-dist">—</strong></div>
+            </div>
+            <p class="body-sm" id="walk-next"></p>
+            <!-- status of the stop you are walking towards, so a closed door
+                 is known about before the walk rather than after it -->
+            <p id="walk-hours" hidden></p>
+            <button class="btn btn-primary" data-action="arrived">I've arrived</button>
+            <button class="btn btn-ghost" data-action="skip-stop">Skip this stop</button>
+            <p class="caption center" id="walk-hint"></p>
+          </div>
+        </section>
+
+        <!-- 6. STOP / NARRATION -->
+        <section class="screen" id="s-stop">
+          <div class="stop-hero" id="stop-hero">
+            <div class="cloud c1"></div><div class="cloud c2"></div>
+            <svg class="balloon-mid" viewBox="0 0 40 56" aria-hidden="true">
+              <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+              <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+              <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+              <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+            </svg>
+          </div>
+          <div class="pad">
+            <span class="ai-badge in-phone">SIMULATED</span>
+            <span class="tier-badge" hidden>—</span>
+            <p class="eyebrow" id="stop-eyebrow">Now playing</p>
+            <h2 class="h1" id="stop-name">Stop</h2>
+
+            <!-- opening hours and status, from the simulated places feed.
+                 Hidden for stops where hours make no sense. -->
+            <div class="hours-block" id="stop-hours" hidden></div>
+
+            <p class="story" id="stop-arrival"></p>
+
+            <!-- AUDIO MODE -->
+            <div id="mode-audio">
+              <!-- while the story is being written there is nothing to play,
+                   so say so instead of showing a player stuck at 0:00 -->
+              <div class="audio-writing" id="audio-writing" hidden>
+                <div class="wave" id="writing-wave"></div>
+                <p class="writing">Writing your story…</p>
+              </div>
+              <div class="player" id="stop-player">
+                <div class="wave" id="stop-wave"></div>
+                <div class="player-times"><span id="time-now">0:00</span><span id="time-left">-0:00</span></div>
+                <div class="player-controls">
+                  <button class="icon-btn" data-action="speed-down" title="Slower">«</button>
+                  <button class="play-btn" data-action="toggle-play" id="play-btn" aria-label="Play or pause">▶</button>
+                  <button class="icon-btn" data-action="speed-up" title="Faster">»</button>
+                </div>
+                <p class="caption center" id="speed-label">1.0× speed</p>
+              </div>
+            </div>
+
+            <!-- TEXT MODE -->
+            <div id="mode-text" hidden>
+              <div class="transcript" id="stop-text"></div>
+            </div>
+
+            <p class="inline-note" id="stop-note" hidden></p>
+
+            <p class="caption">Not quite right? Adjust it:</p>
+            <div class="chip-row">
+              <button class="chip" data-variant="shorter">Shorter</button>
+              <button class="chip" data-variant="longer">Longer</button>
+              <button class="chip" data-variant="simpler">Simpler</button>
+              <button class="chip" data-variant="deeper">Deeper</button>
+            </div>
+
+            <p class="caption">Focus on…</p>
+            <!-- Filled by app.js from FOCUS_OPTIONS, the same list as the interests
+                 question, so the two can never drift apart. -->
+            <div class="chip-row" id="focus-angles"></div>
+            <p class="caption muted">Same story, same facts, told from that angle. Where there is
+              little to tell from that angle, the story says so rather than invent.</p>
+
+            <!-- v12: ask about this place. Answered from the same verified
+                 material the story came from, and from nothing else. -->
+            <button class="btn btn-ask" data-action="open-ask" id="btn-ask">Ask a question</button>
+
+            <div class="btn-row">
+              <button class="btn btn-ghost" data-action="toggle-mode" id="btn-mode">I want a text</button>
+              <button class="btn btn-ghost" data-action="sources">See sources</button>
+            </div>
+            <button class="btn btn-primary" data-action="next-stop" id="btn-next-stop">I'm good, next!</button>
+            <button class="report-link" data-action="open-report">Something seems off?</button>
+          </div>
+        </section>
+
+        <!-- 7. FINISH / RATING -->
+        <section class="screen" id="s-finish">
+          <div class="pad">
+            <div class="finish-mark">
+              <svg viewBox="0 0 40 56" aria-hidden="true">
+                <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+                <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+                <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+                <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+              </svg>
+            </div>
+            <h2 class="display center" id="finish-title">You finished!</h2>
+            <p class="story center" id="finish-stats"></p>
+            <!-- v13 — what the walk actually was. The stats line above it is
+                 numbers; this names every place, which is what someone
+                 remembers an hour later. -->
+            <div class="finish-recap" id="finish-recap">
+              <p class="finish-recap-lead center" id="finish-recap-lead"></p>
+              <ul class="finish-recap-list" id="finish-recap-list"></ul>
+            </div>
+            <h3 class="h2 center">Rate this experience</h3>
+            <div class="stars" id="stars" role="radiogroup" aria-label="Rating out of 5">
+              <button class="star" data-rate="1" role="radio" aria-checked="false">1</button>
+              <button class="star" data-rate="2" role="radio" aria-checked="false">2</button>
+              <button class="star" data-rate="3" role="radio" aria-checked="false">3</button>
+              <button class="star" data-rate="4" role="radio" aria-checked="false">4</button>
+              <button class="star" data-rate="5" role="radio" aria-checked="false">5</button>
+            </div>
+            <label class="field">
+              <span class="caption">Any comments?</span>
+              <textarea id="finish-comments" rows="3" placeholder="What worked, what didn't…"></textarea>
+            </label>
+            <button class="btn btn-primary" data-action="submit-rating" id="btn-submit">Submit</button>
+          </div>
+        </section>
+
+        <!-- 7b. THANKS -->
+        <section class="screen" id="s-thanks">
+          <div class="pad center-col">
+            <div class="finish-mark">
+              <svg viewBox="0 0 40 56" aria-hidden="true">
+                <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+                <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+                <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+                <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+              </svg>
+            </div>
+            <h2 class="h1 center">Thanks — noted.</h2>
+            <p class="story center" id="thanks-line"></p>
+            <div class="summary-card" id="thanks-summary"></div>
+            <button class="btn btn-primary" data-action="restart">Back to start</button>
+          </div>
+        </section>
+
+        <!-- ========== TRIP PLANNING (logged in only) ========== -->
+
+        <!-- 7. SAVED TRIPS -->
+        <section class="screen" id="s-trips">
+          <div class="pad">
+            <button class="back" data-go="hub">‹ Back</button>
+            <h2 class="h1">Your trips</h2>
+            <div id="trips-list"></div>
+            <button class="btn btn-ghost" data-action="hub-plan">Plan another trip</button>
+          </div>
+        </section>
+
+        <!-- 7b. ONE TRIP: DAYS AND ACTIVITIES -->
+        <section class="screen" id="s-trip-detail">
+          <div class="pad">
+            <button class="back" data-go="trips">‹ All trips</button>
+            <p class="eyebrow" id="trip-region">—</p>
+            <h2 class="h1" id="trip-name">Trip</h2>
+            <div class="progress"><div class="progress-fill" id="trip-progress"></div></div>
+            <p class="caption" id="trip-progress-label">—</p>
+            <p class="body-sm">Tap an activity to start that tour. Routes and stories are written when you launch it, not before.</p>
+            <div id="trip-days"></div>
+            <p class="inline-note" id="trip-done-note" hidden></p>
+            <button class="btn btn-primary" id="btn-trip-rate" data-action="open-trip-rating" hidden>Rate this trip</button>
+          </div>
+        </section>
+
+        <!-- 7c. RATE THE TRIP PLANNING -->
+        <section class="screen" id="s-trip-rating">
+          <div class="pad">
+            <div class="finish-mark">
+              <svg viewBox="0 0 40 56" aria-hidden="true">
+                <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+                <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+                <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+                <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+              </svg>
+            </div>
+            <h2 class="display center" id="trip-rating-title">Trip complete.</h2>
+            <p class="story center" id="trip-rating-stats"></p>
+            <h3 class="h2 center" id="trip-rating-subtitle">How was the planning?</h3>
+            <p class="body-sm" id="trip-rating-prompt"></p>
+            <div class="stars" id="trip-stars" role="radiogroup" aria-label="Trip rating out of 5">
+              <button class="star" data-trip-rate="1" role="radio" aria-checked="false">1</button>
+              <button class="star" data-trip-rate="2" role="radio" aria-checked="false">2</button>
+              <button class="star" data-trip-rate="3" role="radio" aria-checked="false">3</button>
+              <button class="star" data-trip-rate="4" role="radio" aria-checked="false">4</button>
+              <button class="star" data-trip-rate="5" role="radio" aria-checked="false">5</button>
+            </div>
+            <label class="field">
+              <span class="caption">Any comments on the trip?</span>
+              <textarea id="trip-comments" rows="3" placeholder="Too much in a day? Wrong order?"></textarea>
+            </label>
+            <button class="btn btn-primary" data-action="submit-trip-rating" id="btn-trip-submit" disabled>Submit</button>
+          </div>
+        </section>
+
+        <!-- 8. PLAN A TRIP — one scrollable screen -->
+        <section class="screen" id="s-trip-prefs">
+          <div class="pad pad-sticky">
+            <button class="back" id="trip-prefs-back">‹ Back</button>
+            <h2 class="h1">Where are you going?</h2>
+            <p class="body-sm">Pick a city, then change anything you care about. The rest has
+              sensible defaults.</p>
+            <div id="trip-prefs-sections"></div>
+          </div>
+          <div class="sticky-cta">
+            <p class="caption center" id="trip-prefs-hint">Pick a city to continue</p>
+            <button class="btn btn-primary" id="btn-build-my-trip" disabled>Build my trip</button>
+          </div>
+        </section>
+
+        <!-- 8a. v13 — CONFIRM YOUR TRIP ANSWERS, before anything is built.
+             The step the single tour has had since v7: the answers can
+             still be corrected cheaply here, because no plan exists yet to
+             be attached to them. Until v13 the trip receipt appeared on the
+             finished plan, which is too late to be worth reading. -->
+        <section class="screen" id="s-trip-recap">
+          <div class="pad">
+            <button class="back" id="trip-recap-back">‹ Edit answers</button>
+            <h2 class="h1">Here's what we'll build from.</h2>
+
+            <section class="receipt">
+              <p class="receipt-head">What we used from your answers</p>
+              <dl class="receipt-rows" id="trip-recap-receipt"></dl>
+              <p class="receipt-hedge">We'll do our best to fit all of this across your days.
+                Every place we name comes from a source we can show you — so if a day looks
+                thin, that is us holding less about that part of the city, not an oversight.</p>
+            </section>
+
+            <button class="btn btn-primary" data-action="confirm-trip-prefs">Confirm and build my trip</button>
+            <button class="btn btn-ghost" id="trip-recap-edit">Go back and edit</button>
+          </div>
+        </section>
+
+        <!-- 8b. CITY NOT LIVE -->
+        <section class="screen" id="s-waitlist">
+          <div class="pad">
+            <button class="back" data-action="waitlist-back">‹ Pick another city</button>
+            <div class="finish-mark">
+              <svg viewBox="0 0 40 56" aria-hidden="true">
+                <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="#C9D7DF"/>
+                <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="#EFF4F7"/>
+                <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+                <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+              </svg>
+            </div>
+            <h2 class="h1 center" id="waitlist-title">Not live yet</h2>
+            <p class="body" id="waitlist-body"></p>
+            <button class="btn btn-primary" data-action="join-waitlist" id="btn-waitlist">Join the waitlist</button>
+            <p class="inline-note" id="waitlist-confirm" hidden></p>
+          </div>
+        </section>
+
+        <!-- 8c. BUILDING THE TRIP -->
+        <section class="screen" id="s-trip-generating">
+          <div class="pad center-col">
+            <div class="balloon-float">
+              <svg viewBox="0 0 40 56" aria-hidden="true">
+                <path d="M20 2C10.6 2 3 9.9 3 19.6c0 7.9 6.7 15.6 12.2 20.4h9.6C30.3 35.2 37 27.5 37 19.6 37 9.9 29.4 2 20 2Z" fill="var(--ember)"/>
+                <path d="M20 2c-4.2 0-6.6 7.9-6.6 17.6 0 7.9 2.8 15.6 5.1 20.4h3c2.3-4.8 5.1-12.5 5.1-20.4C26.6 9.9 24.2 2 20 2Z" fill="var(--linen)"/>
+                <rect x="15.4" y="40" width="9.2" height="5" fill="#fff" stroke="var(--slate)" stroke-width="1.6"/>
+                <rect x="16" y="45" width="8" height="7" rx="1.5" fill="var(--slate)"/>
+              </svg>
+            </div>
+            <h2 class="h1 center">Building your trip</h2>
+            <p class="story center" id="trip-gen-message">Reading your preferences…</p>
+            <div class="wave" id="trip-gen-wave"></div>
+          </div>
+        </section>
+
+        <!-- 8.1 PLAN A TRIP — EDIT THE DAYS -->
+        <section class="screen" id="s-trip-plan">
+          <div class="pad">
+            <button class="back" data-action="trip-plan-back">‹ Back</button>
+            <h2 class="h1" id="trip-plan-name">Your trip</h2>
+            <button class="rename-link" data-action="open-rename-trip">Rename this trip</button>
+            <p class="body-sm" id="trip-plan-sub"></p>
+
+            <!-- v13 — said when the plan could not fill every day asked for,
+                 or when places were found that no chosen area covers. -->
+            <p class="inline-note" id="trip-plan-honesty" hidden></p>
+
+            <div id="trip-plan-days"></div>
+            <p class="caption" id="trip-plan-hint">Drag ⠿ to reorder or move between days · tap − to remove</p>
+            <p class="inline-note" id="trip-plan-note" hidden></p>
+
+            <!-- v13 — was a floating + pinned to the bottom of the phone frame,
+                 which did not follow the page and so disappeared as soon as you
+                 scrolled past the first day. An ordinary button in the flow,
+                 where you reach it after reading the plan. -->
+            <button class="btn btn-ghost" data-action="open-add-activity" id="btn-add-to-day">+ Add a neighbourhood</button>
+            <button class="btn btn-primary" data-action="finish-planning">Finish planning</button>
+          </div>
+        </section>
+
+      </div><!-- /viewport -->
+
+      <!-- MODALS -->
+      <div class="sheet-scrim" id="scrim" hidden></div>
+
+      <div class="sheet" id="sheet-sources" hidden>
+        <h3 class="h2">Sources</h3>
+        <p class="caption">Every claim in this narration traces to one of these.</p>
+        <ul class="source-list" id="sources-list"></ul>
+        <button class="btn btn-ghost" data-action="close-sheet">Close</button>
+      </div>
+
+      <!-- v13 — rename the trip. The generated name ("New York weekend") is a
+           starting point, not a decision: "Mum's 60th" is the one you will
+           recognise in a list of saved trips a month later. -->
+      <div class="sheet" id="sheet-rename-trip" hidden>
+        <h3 class="h2">Name this trip</h3>
+        <label class="field">
+          <span class="caption">What should we call it?</span>
+          <input type="text" id="rename-trip-input" maxlength="60" autocomplete="off">
+        </label>
+        <p class="caption" id="rename-trip-hint">Up to 60 characters. Leave it as it is and
+          we'll keep the name we suggested.</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="save-trip-name" id="btn-save-trip-name">Save</button>
+          <button class="btn btn-ghost" data-action="close-sheet">Cancel</button>
+        </div>
+      </div>
+
+      <!-- v13 — add a neighbourhood to a planned trip. Checked the same two
+           ways the model's own suggestions are: the geocoder has to find it
+           in this city, and there has to be something around it. -->
+      <div class="sheet" id="sheet-add-area" hidden>
+        <div id="add-area-form">
+          <h3 class="h2">Add a neighbourhood</h3>
+          <label class="field">
+            <span class="caption">Which neighbourhood?</span>
+            <input type="text" id="add-area-input" placeholder="Alfama, Belém, Chiado…" autocomplete="off" maxlength="80">
+          </label>
+          <label class="field">
+            <span class="caption">Which day?</span>
+            <select id="add-area-day"></select>
+          </label>
+          <p class="caption" id="add-area-hint">We'll check it exists and that there's
+            something there to tell you about.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="confirm-add-area" id="btn-confirm-add-area" disabled>Add</button>
+            <button class="btn btn-ghost" data-action="close-sheet">Close</button>
+          </div>
+        </div>
+
+        <div id="add-area-refused" hidden>
+          <h3 class="h2" id="add-area-refused-title">We can't add that one</h3>
+          <p class="body-sm" id="add-area-refused-why"></p>
+          <button class="btn btn-primary" data-action="add-area-refused-ok">OK</button>
+        </div>
+      </div>
+
+      <!-- v13 — the tour is fine, but it starts a long way from you. A
+           WARNING, not a refusal: there is a real tour here, and walking
+           half an hour to reach it is the visitor's call to make. Hence the
+           third button, which the two refusal sheets below do not have. -->
+      <div class="sheet" id="sheet-far-start" hidden>
+        <h3 class="h2" id="far-start-title">It's a long walk to the first stop</h3>
+        <p class="body-sm" id="far-start-body"></p>
+        <button class="btn btn-primary" data-action="far-change-location">Start somewhere else</button>
+        <button class="btn btn-ghost" data-action="far-home">Back to the start</button>
+        <button class="btn btn-ghost" data-action="far-start-anyway">Start anyway</button>
+      </div>
+
+      <!-- v13 — you are not close enough to start this day. Checked against
+           your real position, so a trip planned in Lisbon cannot be started
+           from Chicago. -->
+      <div class="sheet" id="sheet-too-far" hidden>
+        <h3 class="h2" id="too-far-title">You're too far away to start</h3>
+        <p class="body-sm" id="too-far-body"></p>
+        <p class="body-sm">A tour is something you walk. Get closer to the neighbourhood and
+          start it from there.</p>
+        <button class="btn btn-primary" data-action="close-sheet">Back to the trip</button>
+      </div>
+
+      <!-- v12: nothing here we can honestly talk about. Shown over the
+           location screen so the next thing to hand is choosing somewhere
+           else. Before v12 the app quietly built the Chicago tour instead,
+           which looked like it had ignored where you were. -->
+      <div class="sheet" id="sheet-nostops" hidden>
+        <h3 class="h2" id="nostops-title">Not enough about this neighbourhood</h3>
+        <p class="body-sm" id="nostops-where"></p>
+        <p class="body-sm" id="nostops-why"></p>
+        <p class="body-sm" id="nostops-tip">Try a city centre, or a street with landmarks,
+          museums or churches on it. Those almost always have something written about them.
+          Quiet residential streets usually don't.</p>
+        <button class="btn btn-primary" data-action="nostops-elsewhere">Try somewhere else</button>
+        <button class="btn btn-ghost" data-action="nostops-chicago">Use the Chicago demo instead</button>
+      </div>
+
+      <!-- v12: ask a question about this stop. One panel, not two: the
+           thread stays on screen so follow-ups and rereading both work. -->
+      <div class="sheet" id="sheet-ask" hidden>
+        <h3 class="h2" id="ask-title">Ask a question</h3>
+        <p class="caption">Answered only from the same verified material the story came from.
+          If the answer isn't in it, you'll be told so rather than guessed at.</p>
+
+        <div class="ask-thread" id="ask-thread"></div>
+
+        <!-- v13 — starter questions. Shown only while the thread is empty:
+             they are there to get you going, and once you have asked
+             something the space is better spent on the answers. -->
+        <div id="ask-suggest-wrap" hidden>
+          <p class="caption" id="ask-suggest-label">Not sure what to ask?</p>
+          <div class="chip-row ask-suggest" id="ask-suggest"></div>
+        </div>
+
+        <label class="field">
+          <span class="caption">Your question</span>
+          <input type="text" id="ask-input" placeholder="Or type your own…" autocomplete="off" maxlength="300">
+        </label>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="submit-question" id="btn-ask-send" disabled>Ask</button>
+          <button class="btn btn-ghost" data-action="close-sheet">Close</button>
+        </div>
+
+        <div class="ask-foot">
+          <a class="ask-link" id="ask-official" href="#" target="_blank" rel="noopener" hidden>Check the official site →</a>
+          <button class="report-link" data-action="report-answer" id="ask-report" hidden>Something seems off?</button>
+        </div>
+      </div>
+
+      <!-- report a problem with a stop or its story -->
+      <div class="sheet" id="sheet-report" hidden>
+        <div id="report-form">
+          <h3 class="h2">Something seems off?</h3>
+          <p class="caption">Tell us what was wrong. Reports are read against our sources — this
+            is how a bad fact gets taken out rather than repeated to the next person.</p>
+
+          <p class="report-label">What kind of problem?</p>
+          <div class="chip-row" id="report-kinds"></div>
+
+          <label class="field">
+            <span class="caption">What happened?</span>
+            <textarea id="report-text" rows="4"
+              placeholder="e.g. the date on the plaque inside says 1895, not 1885"></textarea>
+          </label>
+
+          <p class="inline-note" id="report-context"></p>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="submit-report" id="btn-submit-report" disabled>Send report</button>
+            <button class="btn btn-ghost" data-action="close-sheet">Cancel</button>
+          </div>
+        </div>
+
+        <div id="report-done" hidden>
+          <h3 class="h2">Thanks — that's recorded.</h3>
+          <p class="body-sm">Your report is in the log with the stop and the exact words you were
+            given, so it can be checked against the sources it came from.</p>
+          <p class="body-sm">We won't rewrite the story for you now. The text would only come back
+            from the same material, so it would look corrected without being corrected. The fix
+            belongs in the source.</p>
+          <button class="btn btn-primary" data-action="close-sheet">Back to the tour</button>
+        </div>
+      </div>
+
+      <div class="sheet" id="sheet-add-activity" hidden>
+        <h3 class="h2">Add an activity</h3>
+        <label class="field">
+          <span class="caption">Which day</span>
+          <select id="add-activity-day"></select>
+        </label>
+        <label class="field">
+          <span class="caption">Neighbourhood, museum or area</span>
+          <input type="text" id="add-activity-input" placeholder="Start typing…" autocomplete="off">
+        </label>
+        <div class="autocomplete" id="add-activity-suggest"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="confirm-add-activity" id="btn-confirm-add-activity" disabled>Confirm</button>
+          <button class="btn btn-ghost" data-action="close-sheet">Close</button>
+        </div>
+      </div>
+
+      <div class="sheet" id="sheet-confirm-finish" hidden>
+        <h3 class="h2">Save this trip?</h3>
+        <p class="body">Once you finish planning, this trip is locked — you won't be able to edit the days or activities afterwards.</p>
+        <p class="caption">You can still start, skip and rate the individual tours inside it.</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="confirm-finish">Yes, save it</button>
+          <button class="btn btn-ghost" data-action="close-sheet">Go back</button>
+        </div>
+      </div>
+
+      <div class="sheet" id="sheet-add" hidden>
+        <div id="add-form">
+          <h3 class="h2">Add a stop</h3>
+          <label class="field">
+            <span class="caption">Search for a place</span>
+            <input type="text" id="add-input" placeholder="Museum, church, a name…" autocomplete="off">
+          </label>
+          <div class="autocomplete" id="add-suggest"></div>
+          <p class="caption" id="add-hint">Type at least three letters. We search around your tour.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="confirm-add" id="btn-confirm-add" disabled>Confirm</button>
+            <button class="btn btn-ghost" data-action="close-sheet">Close</button>
+          </div>
+        </div>
+
+        <!-- shown when the place exists on the map but we have no verified
+             material for it, so there would be nothing to tell you there -->
+        <div id="add-refused" hidden>
+          <h3 class="h2" id="add-refused-title">We can't tell you about that one</h3>
+          <p class="body-sm" id="add-refused-name"></p>
+          <p class="body-sm" id="add-refused-why">Every stop's story comes from a verified
+            source. We couldn't find one for this place, so adding it would give you a stop
+            we'd have nothing to say about.</p>
+          <p class="body-sm" id="add-refused-tip">Landmarks, museums, churches and monuments
+            almost always work. Streets, shops and office buildings usually don't.</p>
+          <button class="btn btn-primary" data-action="add-refused-ok">OK</button>
+        </div>
+      </div>
+
+    </div><!-- /phone -->
+    <p class="phone-caption">390 × 844 · the intended surface is a mobile app</p>
+  </div>
+
+  <!-- ====================== SIDE PANEL ====================== -->
+  <aside class="side">
+    <div class="side-block">
+      <h2 class="side-h">Captured feedback &amp; actions</h2>
+      <p class="side-p">Every interaction the product would learn from, as it happens. Nothing is stored — this is an on-screen log, not a database.</p>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="side-block">
+      <h2 class="side-h">Captured profile</h2>
+      <div class="profile" id="profile"><p class="side-p">Nothing captured yet.</p></div>
+    </div>
+    <div class="side-block">
+      <h2 class="side-h">Where the stops come from</h2>
+      <p class="side-p">
+        <b>In Chicago</b> — 29 stops written and checked by hand, in
+        <code>simulated_responses.json</code>. Badged <i>Checked material</i>.
+      </p>
+      <p class="side-p">
+        <b>Anywhere else</b> — found live by <code>discovery.js</code>: your position is named by
+        <b>Nominatim</b>, nearby places come from <b>Wikipedia geosearch</b>, and the facts the AI
+        narrates from are Wikipedia article extracts. Official-site links come from
+        <b>Wikidata</b> where recorded. <b>A place with no usable article is dropped, never
+        narrated</b> — that is what keeps the Sources list true in a city we have never seen.
+        Badged <i>Gathered automatically</i>.
+      </p>
+      <p class="side-p">
+        No AI is involved in finding, choosing or ordering stops — that is all real data and
+        arithmetic. Claude's only job is still writing the story at each stop.
+      </p>
+      <p class="side-p">
+        Place data from <a href="https://www.openstreetmap.org/copyright" target="_blank"
+        rel="noreferrer noopener">OpenStreetMap</a> contributors via Nominatim, and from
+        <a href="https://www.wikipedia.org/" target="_blank" rel="noreferrer noopener">Wikipedia</a>
+        (CC BY-SA).
+      </p>
+    </div>
+    <div class="side-block">
+      <h2 class="side-h">Simulated places feed</h2>
+      <p class="side-p">
+        Opening hours and open/closed status come from <code>placesFeed</code> in
+        <code>simulated_responses.json</code>. They are illustrative, not verified — a real build
+        would read them live. They are deliberately kept away from the AI, which never sees them:
+        hours go stale, and a stale fact spoken aloud with confidence is the thing this feature
+        exists to prevent. Set <code>demoTime</code> to pin a day and time, e.g.
+        <code>"sun 20:00"</code>, to show closed stops on command.
+      </p>
+    </div>
+    <div class="side-block">
+      <h2 class="side-h">What's real and what's simulated</h2>
+      <p class="side-p">
+        When the badge at the top says <b>LIVE AI</b>, the story at each stop — and every
+        Shorter / Longer / Simpler / Deeper rewrite — is written by Claude on arrival, from the
+        verified material for that stop. When it says <b>SIMULATED</b>, the stories are the
+        pre-written ones in <code>simulated_responses.json</code>.
+      </p>
+      <p class="side-p">
+        Outside Chicago the stops themselves are real too, found from Wikipedia and
+        OpenStreetMap. Still simulated either way: the map, GPS arrival, opening hours and the
+        multi-day trip planner.
+      </p>
+    </div>
+  </aside>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

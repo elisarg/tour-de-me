@@ -1,0 +1,9 @@
+# Never commit a key. The deployed copy gets ANTHROPIC_API_KEY from the
+# host's own environment settings, not from a file.
+.env
+.env.*
+!.env.example
+
+# Written at runtime, different on every machine.
+logs/
+node_modules/

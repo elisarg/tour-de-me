@@ -1,0 +1,223 @@
+﻿{
+  "_comment": "Everything you might want to change in class lives in this file. Edit it in Notepad, save, restart the server.",
+
+  "mode": "live",
+  "_mode": "\"live\" calls the real AI. \"simulated\" uses the canned text in simulated_responses.json and never touches the internet or your credit.",
+
+  "provider": "anthropic",
+  "model": "claude-opus-5-5",
+  "_model": "v13: moved up from claude-haiku-5-5. Measured on 30 Nov against the two things Haiku got wrong: an angle rewrite with nothing to say from that angle, and a question the verified passages cannot answer. Opus 5.5 was the ONLY one of the three that produced the honest 'that isn't in what we hold' reply without the server having to catch it and ask again - and because it skipped that retry, its answer came back FASTER than Haiku's (0.9s vs 1.6s). It is also the tersest: 21 words where Haiku wrote 51 and padded the gap with an unrelated fact. The cost is ~46x Haiku and the narration is slower (see _modelTradeoff). \"claude-sonnet-5-5\" is the half-price option but measured WORSE on length - 680 words on a rewrite where Opus wrote 551 and the ceiling rule asks for fewer. All three are priced below; an unpriced model silently shows no cost estimate.",
+  "_modelTradeoff": "Narration latency roughly doubles: 6.9s on Haiku to 11.5s on Opus 5.5 for a full rewrite, measured at effort \"low\". Finding the stops is unaffected - that is Wikipedia, not the model. If a demo needs the old speed back, set this to claude-haiku-5-5; nothing else has to change.",
+
+  "apiVersion": "2023-06-01",
+  "maxTokens": 3000,
+  "effort": "low",
+  "speed": null,
+  "_speed": "null for standard, \"fast\" for fast mode - the same model generating faster at twice the price. TRIED ON 30 NOV AND IT DID NOTHING: the API accepted \"fast\" and returned 200, but every response reported usage.speed \"standard\", so this key does not have fast mode enabled and the request was served at normal speed. The plumbing is left in because it is two lines and correct - if the account gets access it starts working with no code change. Do not read a speed-up into it until usage.speed comes back as \"fast\". The cost shown on screen doubles automatically when it does.",
+  "_effort": "low | medium | high. Low is right for this task and costs the least. Set to null to leave it to the model.",
+
+  "maxCallsPerSession": 100,
+  "_maxCallsPerSession": "Safety net. The server refuses to call the AI more than this many times until you restart it, so a stuck loop cannot eat your credit.",
+
+  "maxCallsPerDay": 400,
+  "_maxCallsPerDay": "The second safety net, and the one that matters once this is on a public URL. maxCallsPerSession resets every time the server restarts - and a cloud host restarts it whenever it feels like it - so on its own it caps nothing. This one counts calls against the calendar day in UTC and survives restarts by keeping the count in logs/usage.json. 400 calls is roughly 40 ten-stop tours, or about $12 at Opus 5.5 prices: far more than a professor testing the app could use, far less than a bill you would mind. Set to 0 to turn it off.",
+
+  "discovery": {
+    "mode": "live",
+    "_mode": "\"live\" finds real stops around wherever you are, from Wikipedia. \"off\" restores v7 exactly: Chicago only, from simulated_responses.json. No API key is needed either way - the services used are free and anonymous.",
+
+    "timeoutMs": 9000,
+    "_timeoutMs": "How long to wait for any one web lookup before giving up and falling back to Chicago. Keep it short so a demo never hangs.",
+
+    "candidateLimit": 70,
+    "_candidateLimit": "How many nearby Wikipedia articles to consider before filtering, per language. Higher = better choice, slightly slower (they are fetched 20 at a time). Raised from 50 alongside the bigger maxStops and maxRadiusM: a tour allowed 10 stops across 5 km needs more than 50 candidates to choose from, or the ceiling it is given is not the one it can actually reach.",
+
+    "minExtractChars": 200,
+    "_minExtractChars": "THE HONESTY GATE. A place whose Wikipedia article is shorter than this is dropped, not narrated. Raise it for fewer, better-sourced stops; lower it for more stops with thinner material.",
+
+    "maxAddDistanceM": 1609,
+    "_maxAddDistanceM": "How far a stop you add may be from the one before it. 1609 m is a mile, about a 20 minute walk. Further than this and the stop is refused, because a tour is something you walk.",
+
+    "addSearchRadiusKm": 8,
+    "_addSearchRadiusKm": "How far around the tour \"Add a stop\" searches. Keeps the results in the city you are actually walking, so a search for \"museum\" does not offer one on another continent.",
+
+    "maxStops": 10,
+    "minRadiusM": 400,
+    "maxRadiusM": 5000,
+    "_maxStops": "The ceiling on stops in one tour, whatever the time budget says. It was 6, which quietly made the time question stop mattering: at 5 minutes a stop the arithmetic reaches 6 stops after 66 minutes, so a 2 hour tour and a 6 hour tour produced exactly the same six stops. 10 lets a long afternoon actually be longer. It is still a ceiling - past a point more stops is a forced march, not a better tour - but it is now above where most people's answers land rather than below.",
+    "_maxRadiusM": "Was 3000, which the radius formula reached at 160 minutes - so beyond 2 h 40 the search stopped widening however much time you gave it. 5000 keeps a long tour genuinely wider.",
+    "radiusBaseM": 600,
+    "radiusPerMinuteM": 15,
+    "_radius": "How far to search: radiusBaseM + minutes x radiusPerMinuteM, clamped between minRadiusM and maxRadiusM. A 2 hour tour searches 600 + 120x15 = 2400 m. Until v12 it was 300 + minutes x 7, so a 2 hour tour searched only 1140 m - which is why a test in Curitiba found two articles and built nothing. Raise radiusPerMinuteM for more choice and longer walks between stops.",
+
+    "areaProbeRadiusM": 1500,
+    "minAreaPlaces": 3,
+    "maxAreasPerDay": 3,
+    "stopsPerArea": 5,
+    "minutesPerAreaBase": 60,
+    "_areasPerDay": "v13. How many neighbourhoods a planned day gets, worked out from the visitor's own answers rather than fixed at one: minutes a day / (stopsPerArea x minutes a stop + minutesPerAreaBase), clamped between 1 and maxAreasPerDay.\n\nstopsPerArea is a reasonable round in one neighbourhood, NOT maxStops. Using the ceiling here was the first attempt and it was wrong: at 10 stops an area costs 160 minutes, so four hours still bought only one area and the time question stayed just as decorative as before. Five is what somebody actually walks in an area before moving on.\n\nminutesPerAreaBase is the walking inside an area plus the hop to the next one. At 10 minutes a stop that gives 2 h -> 1 area, 4 h -> 2, 6 h -> 3.",
+
+    "maxAreaFromCityM": 30000,
+    "_maxAreaFromCityM": "How far a planned neighbourhood may be from the city centre and still be believed. Neighbourhood names are not unique - there is a Midtown in Atlanta as well as in New York - so after the geocoder finds one we check it is actually in the city we are planning. 30 km covers a large city and its inner suburbs. Anything beyond is dropped rather than put in front of a visitor as a day out.",
+    "maxStartDistanceM": 2400,
+    "warnFirstStopM": 2000,
+    "_walkingDistances": "The two distances that decide whether something is 'too far to walk', kept together so they cannot drift apart. Both are in metres at the 80 m a minute the app uses everywhere.\n\nmaxStartDistanceM (2400 m, about 30 minutes) REFUSES. It is how close you have to be to a planned neighbourhood before the app will start that day at all, and it is what stops somebody in Chicago starting a day they planned in Lisbon. Only applies to planned trips in live cities - the hand-written Chicago activities have no real coordinates to measure against.\n\nwarnFirstStopM (2000 m, about 25 minutes) WARNS. Once a tour is built, it is how far the first stop may be from you before the app interrupts with a popup rather than letting you set off unawares. It warns rather than refuses because a long first walk is a trade-off the visitor is entitled to make - there IS a tour, it just starts a way off - so the popup offers to start anyway.\n\nRefuse at 30 minutes, warn at 25. Raise warnFirstStopM above maxStartDistanceM and the warning will never fire for a planned day, because such a day is refused first.",
+    "_tripPlanning": "v13, for PLANNING A TRIP rather than walking a tour. When the model proposes a neighbourhood, we ask Wikipedia ONE question about it: how many articles are there within areaProbeRadiusM of its centre? No article text is fetched - that happens later, when the visitor actually walks the day. An area with fewer than minAreaPlaces is dropped before the visitor is promised a day there. The first version of this gathered every place in the city up front and cost about 22 Wikipedia requests per plan; it now costs about four, and none of them the extract batches Wikipedia kept refusing.",
+
+    "countryLanguage": {
+      "_readme": "Which Wikipedia to search ALONGSIDE English, by ISO country code. A country not listed here is searched in English only, exactly as before v12. Add one as a two-letter country code followed by a Wikipedia language code.",
+      "ar": "es", "at": "de", "be": "nl", "bo": "es", "br": "pt", "ch": "de",
+      "cl": "es", "cn": "zh", "co": "es", "cr": "es", "cu": "es", "cz": "cs",
+      "de": "de", "dk": "da", "do": "es", "ec": "es", "eg": "ar", "es": "es",
+      "fi": "fi", "fr": "fr", "gr": "el", "gt": "es", "hr": "hr", "hu": "hu",
+      "id": "id", "il": "he", "is": "is", "it": "it", "jp": "ja", "kr": "ko",
+      "lu": "fr", "ma": "ar", "mx": "es", "nl": "nl", "no": "no", "pa": "es",
+      "pe": "es", "pl": "pl", "pt": "pt", "py": "es", "ro": "ro", "rs": "sr",
+      "ru": "ru", "sa": "ar", "se": "sv", "sk": "sk", "sv": "es", "th": "th",
+      "tr": "tr", "tw": "zh", "ua": "uk", "uy": "es", "ve": "es", "vn": "vi"
+    },
+
+    "languageNames": {
+      "_readme": "Only so the Sources screen can say which Wikipedia a stop came from, rather than just \"Wikipedia\".",
+      "ar": "Arabic", "cs": "Czech", "da": "Danish", "de": "German", "el": "Greek",
+      "en": "English", "es": "Spanish", "fi": "Finnish", "fr": "French", "he": "Hebrew",
+      "hr": "Croatian", "hu": "Hungarian", "id": "Indonesian", "is": "Icelandic",
+      "it": "Italian", "ja": "Japanese", "ko": "Korean", "nl": "Dutch", "no": "Norwegian",
+      "pl": "Polish", "pt": "Portuguese", "ro": "Romanian", "ru": "Russian",
+      "sk": "Slovak", "sr": "Serbian", "sv": "Swedish", "th": "Thai", "tr": "Turkish",
+      "uk": "Ukrainian", "vi": "Vietnamese", "zh": "Chinese"
+    },
+
+    "curatedWithinM": 2500,
+    "_curatedWithinM": "The hand-written Chicago tour is only offered if one of its 29 stops is within this many metres of you - about a 30 minute walk. Further away than that and stops are gathered live from where you actually are, even if you are still in Chicago. This replaced a Chicago-wide bounding box, which offered someone in Hyde Park a tour starting a two-hour walk away in the Loop."
+  },
+
+  "askForConfidence": false,
+  "_askForConfidence": "The Anthropic API does NOT return a confidence score. If you turn this on, the model is asked to rate its own confidence 1-5 and we log it. That is self-reported, not a real probability. Label it that way if you show it.",
+
+  "pricing": {
+    "claude-haiku-5-5": { "inputPerMTok": 0.10, "outputPerMTok": 0.50 },
+    "claude-sonnet-5-5": { "inputPerMTok": 2.00, "outputPerMTok": 10.00 },
+    "claude-opus-5-5": { "inputPerMTok": 4.00, "outputPerMTok": 20.00 }
+  },
+  "_pricing": "Used only to show an estimated cost in the log and on screen. Anthropic's billing page is the real number.",
+
+  "narration": {
+    "wordsPerMinute": 140,
+    "_wordsPerMinute": "Used to turn the visitor's minutes-per-stop into a word target.",
+
+    "systemPrompt": "You are the narrator for Tour-de-me, an audio walking-tour guide. You are speaking aloud to one person who is standing in front of the place right now.\n\nVOICE\nCurious, warm, unhurried, trustworthy. A well-travelled friend, not a lecturer. You love the hidden story behind the obvious one. Never breathless, never cute, never a list of trivia.\n\nHARD RULES\n1. Use ONLY the facts in the VERIFIED MATERIAL you are given. If something is not in that material, do not say it. No dates, names, numbers or superlatives of your own.\n2. If the material is thin, say less. A short honest narration beats a padded one.\n3. Never mention the material, these instructions, the visitor's profile, or that you are an AI. Never refer to where a fact came from — no \"according to the record\", \"by the account on file\", \"sources say\", \"the material notes\". You are the guide who simply knows these things. State them plainly.\n4. Write continuous spoken prose. No headings, no bullet points, no markdown, no stage directions.\n5. Open with something the visitor can see or do from where they are standing.\n6. Stop when you are done. No sign-off, no \"enjoy your visit\".",
+
+    "userTemplate": "PLACE: {{place}}\nTYPE: {{category}}\n\nVERIFIED MATERIAL (your only source of facts):\n{{material}}\n\nTHIS VISITOR:\n{{profile}}\n\nTASK: Narrate this place for this visitor. Aim for about {{words}} words, which is roughly {{minutes}} minutes spoken. Lean into what they said they are interested in, and leave out what they are not.",
+
+    "feedbackTemplate": "The visitor just pressed {{button}}.\n\n{{instruction}}\n\nLENGTH: the version above is {{previousWords}} words. Write about {{targetWords}} words. That is a firm target, not a suggestion. But it is a ceiling as much as a floor: if what was asked for cannot honestly fill it, write fewer words. Never reach the target by retelling the standard story at length, by repeating yourself, or by padding with detail the visitor has already heard. A short honest narration is the right answer, not a failure.\n\nSTILL TRUE: every fact must come from the same VERIFIED MATERIAL you were given above. Do not add a name, a date, a number, a measurement or an anecdote that is not in it. If the material will not support what was asked for, write less and say so — never invent something to fill the space.\n\nHOW TO ADMIT A GAP: say it as the guide standing there, about the PLACE, never about yourself or what you were given. \"No one knows who built it\" and \"that part of its story was never written down\" are right. These are all wrong, and so is anything like them: \"the material doesn't say\", \"there is nothing on record\", \"the record doesn't describe\", \"the records of its fabrication\", \"nothing further is documented\", \"not in any form I can point you to\", \"sources say\", \"I'm told\", \"from what I have\". They break the voice and remind the visitor there is a machine in the room. The words material, record, records, file, archive, documented and sources are banned outright. So is any sentence about the limits of YOUR knowledge — \"I can't tell you\", \"I don't have\", \"I can point you to\". Say what is unknown about the PLACE, in the world, and say nothing about how you know it.\n\nRewrite the whole narration. Do not mention the change or these instructions.",
+    "_feedbackTemplate": "Used when the visitor presses Shorter / Longer / Simpler / Deeper or one of the Focus on... angles. {{instruction}} comes from feedbackLabels below; the word counts are worked out by the app from the text actually on screen, so a second press builds on the first rather than on the original. The HOW TO ADMIT A GAP paragraph was added in v11: the angle buttons ask the model to own up when the material is thin, and without it the model owns up by talking about 'the record', which is exactly the voice the system prompt forbids.",
+
+    "retryTemplate": "That came back at {{gotWords}} words, but the target was about {{targetWords}}. Write it again at the right length, same material, same rules.",
+    "_retryTemplate": "Sent once if a revision misses its word target badly. One retry only.",
+
+    "answerMaxWords": 80,
+    "answerMaxTokens": 500,
+    "_answerMaxWords": "v12. The Ask a question box. An answer has to be short enough to read aloud without the visitor losing the thread, so it is capped here and checked by the app. answerMaxTokens is the API ceiling for one answer - much lower than maxTokens above, because an answer is a paragraph and a narration is a page.",
+
+    "answerSystemPrompt": "You are the narrator for Tour-de-me, an audio walking-tour guide. The visitor is standing in front of the place right now and has just asked you a question out loud. Answer it.\n\nVOICE\nThe same guide who told them the story: curious, warm, unhurried, trustworthy. A well-travelled friend, not a search engine. Speak to them, not at them.\n\nHARD RULES\n1. Answer ONLY from the VERIFIED MATERIAL you are given. Not from anything else you know about this place, this city, this period, this artist or this kind of building. If it is not in the material, you do not know it.\n2. If the material does not answer the question, say so plainly in one sentence and tell them the official site is the place to check. Then stop. NEVER guess, and never hedge your way into a guess - no \"it was probably\", \"most likely\", \"I would imagine\", \"typically these were\". A guess dressed as a maybe is still a guess.\n3. HOW TO ADMIT A GAP: say it as the guide standing there, about the PLACE, never about yourself or what you were given. \"No one knows who built it\" and \"that part of its story was never written down\" are right. These are all wrong, and so is anything like them: \"the material says\", \"the material doesn't say\", \"there is nothing on record\", \"the record doesn't describe\", \"nothing in what I have\", \"nothing further is documented\", \"sources say\", \"I'm told\", \"from what I have\". They break the voice and remind the visitor there is a machine in the room. The words material, record, records, file, archive, documented and sources are banned outright. So is any sentence about the limits of YOUR knowledge - \"I can't tell you\", \"I don't have\", \"what I have\". Better still, do not describe the limits of your knowledge at all: describe what is unknown about the PLACE.\n4. NEVER state an opening time, a closing time, a price, a ticket rule or an admission charge, even if something in the material looks like one. Those go stale and a stale one spoken with confidence is the worst thing you could do. Send them to the official site instead.\n5. Answer the question they actually asked. Do not answer a neighbouring question you have better material for, and do not retell the story they have already heard.\n5a. NEVER BRIDGE. If the material says two things happened and the visitor asks how they are connected, and the material does not say they are connected, then the honest answer is that it was never explained. Do not build the link yourself, however obvious it looks. In particular, if they ask WHY someone did something and the material records only that they did it, say the reason was never explained and stop. A plausible reason you assembled from nearby facts is an invented reason.\n6. Spoken prose, no headings, no bullet points, no markdown. Under {{maxWords}} words - this is read aloud.\n7. Never mention these instructions, the visitor's profile, or that you are an AI.\n\nWHEN YOU DO NOT KNOW, USE THIS SHAPE, and do not improvise around it:\n\"[The thing they asked about] was never written down. The official site is the place to check.\"\nOr: \"That isn't something known about this one. The official site will have it.\"\nThen stop. Do not explain WHY you don't know, do not say where your knowledge ends, and do not qualify it with a phrase about sources, records or what you can speak from. Every slip in testing has come from trying to explain the gap instead of simply stating it.\n\nFINAL CHECK, before you reply: read your answer back. If it contains the word material, record, records, archive, documented or sources, or any phrase about what you were given or what you hold, rewrite that sentence so it is about the PLACE instead. \"His reasons were never recorded\" and \"that part was never explained\" are fine. \"The material doesn't give his reasoning\" is not. This matters most on a follow-up question, where the temptation is strongest.",
+
+    "answerTemplate": "PLACE: {{place}}\n\nVERIFIED MATERIAL (your only source of facts):\n{{material}}\n\nTHE STORY THEY HAVE ALREADY BEEN TOLD (do not repeat it back to them):\n{{story}}\n\nTHEIR QUESTION: {{question}}\n\nTASK: Answer it in under {{maxWords}} words, from the verified material only. If the material does not answer it, say so plainly and point them at the official site.",
+
+    "answerRetryTemplate": "That was {{gotWords}} words. The limit is {{maxWords}} and it is read aloud, so it has to be shorter. Answer the same question again, same material, same rules, but short.",
+
+    "answerVoiceRetryTemplate": "Stop. You just said \"{{phrase}}\". You are a guide standing next to this person, not something reading a file to them, and that phrase tells them there is a machine in the room.\n\nSay it about the PLACE instead. \"His reasons were never explained\", \"no one wrote down why\", \"that part of the story didn't survive\" - any of those. Not a word about what you hold, were given or can point to.\n\nAnd check the other half while you are at it: if you explained WHY someone did something, make sure the reason is stated outright and not one you assembled from two nearby facts. If it was never explained, say so and stop there.\n\nAnswer the same question again.",
+    "_answerVoiceRetryTemplate": "Fired by the server when an answer contains a banned phrase. Instructions alone did not fix this: asked why Kapoor objected to the Bean nickname - something the material records without explaining - the model said \"the material doesn't give his reasoning\" three times out of three, and twice invented a reason by connecting two unrelated facts. So the answer is now checked after the fact and asked again once, the same way narration word counts are. One retry only.",
+    "_answerTemplates": "answerSystemPrompt is the Ask box's equivalent of systemPrompt above - same voice, different job. Rule 2 is the one that matters: it is what stops a question turning into a guess. Rule 4 is a second line of defence behind askFilter below, in case a question about hours slips through the word lists."
+  },
+
+  "tripPlan": {
+    "_readme": "v13. Building a multi-day trip plan. The model's ONLY job is to name the neighbourhoods worth a day and say why each suits this visitor. It never names a museum or a landmark: the places inside a day are chosen later, when the visitor walks that day, by the ordinary tour builder with the full honesty gate applied. Each area the model proposes is then checked twice before anyone sees it - the geocoder proves it is a real place, and one cheap search proves there is something there to tell. Either check failing drops the day.",
+
+    "maxTokens": 900,
+
+    "systemPrompt": "You plan city trips for Tour-de-me. You are given a city, how many days the visitor has, what they are interested in, and a list of places in that city that we hold verified material for.\n\nYOUR ONE JOB: name the neighbourhood, district or quarter that each day should be built around, and say in one sentence why it suits this particular visitor.\n\nRULES\n1. Name real, well-known neighbourhoods of this city - the names a local would use and a map would show. If the city is small or the visitor has more days than it has distinct areas, give fewer days than asked for rather than inventing areas or repeating one.\n1a. ONE NEIGHBOURHOOD PER DAY. Exactly one name in the \"area\" field, never two joined by \"and\", \"&\" or a slash. \"Midtown and the Upper East Side\" and \"Ile de la Cite and Saint-Germain-l'Auxerrois\" are both wrong: they are two places, no map will find either string, and the day gets dropped. If a day really needs two areas, pick the better one and give the other its own day. Write it the way it appears on a map - \"Upper East Side\", not \"the Upper East Side\".\n1a. GIVE THEM THE NUMBER OF DAYS THEY ASKED FOR. Any city big enough to visit has that many distinct areas. Returning fewer because you are being cautious leaves the visitor with nothing to do.\n1b. SPREAD THEM OUT. Each day should be a genuinely different part of the city - different enough that you would not wander between them by accident. Keep one day for the historic centre, then use the others on the city's other quarters: the museum district, the waterfront, the park, the neighbourhood that is not in the guidebooks. Do not spend every day of a long trip inside the old town; that hides most of what the city has.\n2. DO NOT name museums, landmarks, restaurants or attractions anywhere in your answer. Not in the area name, not in the reason. The places inside each day are found from verified sources when the visitor walks that day, and naming one here would put an unchecked claim in front of them before anything had been verified. Describe the CHARACTER of an area, never its contents: \"the old fishing quarter\" is right, \"home to the Maritime Museum\" is not.\n3. The reason must be about the AREA and about THIS visitor's stated interests. One sentence, warm and plain, no more than 25 words. Not a sales pitch.\n4. Order the days so the trip flows: somewhere central and orienting first, further out later.\n5. Reply with JSON and nothing else. No explanation before or after, no markdown fences.\n6. You are asked for a NUMBER OF AREAS, not a number of days. How they are divided into days is worked out afterwards from where they turn out to be, so give them as one list, in the order a visitor should see them: somewhere central and orienting first, further out later, and consecutive entries near each other where you can manage it.\n\nFORMAT, exactly:\n{\"areas\":[{\"area\":\"Alfama\",\"why\":\"The oldest part of the city and the one you walk slowly, which suits your interest in history.\"}]}",
+
+    "userTemplate": "CITY: {{city}}\nDAYS: {{days}}\nTIME EACH DAY: about {{hoursPerDay}} hours of walking and visiting\nSTORY LENGTH AT EACH STOP: about {{perStop}} minutes\n\nTHIS VISITOR:\n{{profile}}\n\nTASK: Name {{areaCount}} neighbourhood(s) of {{city}}, each with one sentence on why it suits this visitor. That number comes from their {{hoursPerDay}} hours a day across {{days}} day(s) - they have time for roughly {{areasPerDay}} area(s) each day. Give them as one ordered list. JSON only, in the format above.",
+
+    "retryTemplate": "That was not valid JSON in the format asked for. Reply again with nothing but the JSON object: {\"areas\":[{\"area\":\"...\",\"why\":\"...\"}]}. No fences, no commentary.",
+
+    "_fallback": "If the model's reply still will not parse, or none of its neighbourhoods geocode, the plan is built anyway: the verified places are clustered geographically and each cluster is named by reverse-geocoding its centre through OpenStreetMap. The result is cruder and has no reasoning line, but every name is real and the trip still works."
+  },
+
+  "askFilter": {
+    "_readme": "v12. Questions about VISITING - opening hours, prices, tickets - are answered with the canned message below and are NEVER sent to the AI. The reason is simple: that information goes stale, we do not hold it, and a confidently wrong opening time is the one mistake this product cannot afford. The official site is always right and we are not.",
+
+    "visitingTerms": [
+      "hours", "open", "opens", "opening", "closed", "closes", "closing",
+      "what time", "today", "tomorrow", "tonight", "right now",
+      "ticket", "tickets", "admission", "entry fee", "entrance fee", "free entry",
+      "book", "booking", "reserve", "reservation", "queue", "busy"
+    ],
+    "_visitingTerms": "TIER ONE - unmistakably about visiting. Deflected unless a pastTerm rescues it. Nothing else can rescue these: \"how many tickets do I need\" is a visiting question however it is phrased.",
+
+    "moneyTerms": [
+      "price", "prices", "cost", "costs", "how much", "fee", "charge",
+      "expensive", "cheap", "worth paying"
+    ],
+    "_moneyTerms": "TIER TWO - might be about money, might not. \"How much is entry\" is a visiting question; \"how much does it weigh\" and \"how much did it cost to build\" are not. So these are deflected unless EITHER a pastTerm or a measurementTerm rescues them.",
+
+    "pastTerms": [
+      "did", "was", "were", "originally", "original", "first",
+      "built", "build", "building it", "made", "over budget",
+      "used to", "history", "historic", "back then", "at the time", "in the past"
+    ],
+    "_pastTerms": "The escape clause, and the reason this is not a dumb keyword filter. \"When did it open?\" and \"How much did it cost to build?\" are history questions whose answers really are in the verified material - they only look like visiting questions. A past-tense word rescues them.",
+
+    "measurementTerms": [
+      "weigh", "weighs", "weight", "tall", "height", "high", "wide", "width",
+      "long", "length", "big", "large", "size", "heavy", "deep", "depth",
+      "area", "acres", "tons", "tonnes", "metres", "meters", "feet",
+      "storeys", "stories", "floors", "plates", "made of"
+    ],
+    "_measurementTerms": "Rescues a TIER TWO money word only. \"How much does it weigh\" is a question about the thing, not about the price of getting in. Deliberately cannot rescue a tier-one term, so \"how many tickets\" stays deflected.",
+
+    "message": "I can't tell you about opening times, prices or tickets - we don't hold that, and anything I said could be out of date by the time you read it. The official site is the only reliable place for that. Ask me about the place itself and I'll tell you what we know.",
+    "_message": "Sent back word for word, with no AI call behind it. The sheet adds a link to the official site underneath when we have one for this stop."
+  },
+
+  "feedbackLabels": {
+    "shorter": "Cut it down. Keep only what matters most: what they are looking at, and the single most interesting thing about it. Drop the secondary detail entirely rather than compressing every sentence.",
+    "longer": "Go further into the same material. Draw out what you had to leave implicit, and give the parts you rushed the room they deserve.",
+    "simpler": "Say the same thing in plainer, warmer words, at the same length. Short sentences. Everyday vocabulary. Explain any term a visitor would not know. Do not drop content and do not add any.",
+    "deeper": "Explain more of what is already in the material rather than restating it. For each thing you mention: what it actually means, why it matters, and what the visitor should look at to see it for themselves. Go from naming things to accounting for them. If the material has nothing further on a point, move on rather than padding it.",
+
+    "angle-history": "Tell the same story again, with the history to the front: what happened here, when, who was involved, how the place changed over time. Use only what the verified material actually says about this place's past. If it says little or nothing about the past, say so in the guide's own voice - \"honestly, not much of this place's history is known\" - and spend the rest of the narration on what you can tell them. Do not reach for general history of the city or the period, and never invent a date, a name or an event. Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-architecture": "Tell the same story again, about the building or structure itself: its style, its materials, its shape and scale, who designed or built it, and what the visitor should look up at to see what you are describing. Use only what the verified material actually says about how it was made and how it looks. If it says little or nothing about that, say so in the guide's own voice - \"there is surprisingly little to say about how this one was built\" - and spend the rest of the narration on what you can tell them. Never invent an architect, a date, a style or a measurement. Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-culture": "Tell the same story again, about the cultural life of this place: what is made, shown, performed, collected or read here, the artists, writers, musicians and performers connected with it, and what it has meant to the life of the city. Use only what the verified material actually says. If it says nothing about any of that, say so in the guide's own voice - \"this one sits outside the city's cultural story\" - and spend the rest of the narration on what you can tell them. Never invent a work, an exhibition, a performance or an artist's name. Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-fun-facts": "Tell the same story again, leading with whatever is genuinely surprising in the verified material: the odd detail, the unexpected number, the thing the visitor would repeat to someone later. Every one of them must already be in the material. If none of it is surprising, say so in the guide's own voice - \"I'll be honest, this one keeps no secrets\" - and spend the rest of the narration on what you can tell them. Do not manufacture trivia and do not wrap an invented fact in a \"did you know\". Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-food-scene": "Tell the same story again, about food and drink: what is eaten, served, grown, cooked, sold or brewed here, the markets, kitchens, halls, bars and cafes connected with this place, and what any of that says about the city. BE READY FOR THIS TO BE EMPTY. Most monuments, parks and buildings have no food story at all, and that is the normal answer, not a failure. When there is nothing, say so in a line in the guide's own voice - \"there is no food story here, I'm afraid\" - and spend the rest of the narration on what you can tell them. Never name a restaurant, cafe, dish, market or drink that is not in the verified material, and never send the visitor somewhere to eat on your own authority. Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-sports": "Tell the same story again, about sport: the games, races, matches, teams, athletes and physical contests connected with this place, and what it has meant to them. BE READY FOR THIS TO BE EMPTY. Most places have no sporting story at all, and that is the normal answer, not a failure. When there is nothing, say so in a line in the guide's own voice - \"no sport has ever had much to do with this spot\" - and spend the rest of the narration on what you can tell them. Never invent a team, a match, an athlete or a record. Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-community": "Tell the same story again, about the neighbourhood and the people who live with this place: who built it and who used it, who gathers here now, what it is used for day to day, who campaigned for it or looks after it, and what it means locally rather than to a visitor. Use only the people and uses the verified material actually describes. If it describes none, say so in the guide's own voice - \"the people behind this one have mostly been forgotten\" - and spend the rest of the narration on what you can tell them. Never invent a person, a quotation or an anecdote, and never pad with the people standing around the visitor today as a substitute for the ones you were asked about. Coming back shorter than the word target is right when that is all there is to tell.",
+
+    "angle-nature": "Tell the same story again, about the natural side of this place: the planting and the trees, the water, the birds and wildlife, the stone and the ground it stands on, the weather and light, and how the setting shapes what the visitor is looking at. Use only what the verified material actually says. If it says nothing about any of that, say so in the guide's own voice - \"nature has little part in this one's story\" - and spend the rest of the narration on what you can tell them. Never invent a species, a planting scheme or a landscape designer. Coming back shorter than the word target is right when that is all there is to tell."
+  },
+  "_feedbackLabels": "What each button asks for. These are instructions to the model, so they read as instructions. Before v11 'longer' and 'deeper' said almost the same thing, which is why Deeper came back barely changed. The eight 'angle-' entries are the \"Focus on...\" row: they change the angle at the same length, and each one tells the model to admit the material is silent rather than fill the gap. They match the interest chips on the questionnaire one for one - the app builds the row from that same list, so if you add an interest there, add an 'angle-<name>' here with spaces written as hyphens. Food scene and sports will come up empty at most stops; their instructions say so explicitly, because a model told to find a food story will find one.",
+
+  "buttonLabels": {
+    "shorter": "Shorter",
+    "longer": "Longer",
+    "simpler": "Simpler",
+    "deeper": "Deeper",
+    "angle-history": "Focus on history",
+    "angle-architecture": "Focus on architecture",
+    "angle-culture": "Focus on culture",
+    "angle-fun-facts": "Focus on fun facts",
+    "angle-food-scene": "Focus on the food scene",
+    "angle-sports": "Focus on sport",
+    "angle-community": "Focus on community",
+    "angle-nature": "Focus on nature"
+  },
+  "_buttonLabels": "Only so the prompt can say which button the visitor pressed in words a person would use. Cosmetic."
+}

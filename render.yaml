@@ -1,0 +1,28 @@
+# Render reads this file when you create a "Blueprint" instance, so the
+# service is configured from the repository rather than by hand in the web
+# form. Fewer boxes to fill in is fewer boxes to get wrong at 11pm.
+
+services:
+  - type: web
+    name: tour-de-me
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      # Render tells the app which port to use, but not which interface to
+      # bind. Without this the server listens on 127.0.0.1 only, Render's
+      # health check cannot reach it, and the deploy fails with no obvious
+      # reason. server.js reads both from the environment.
+      - key: HOST
+        value: 0.0.0.0
+
+      # sync: false means Render asks you for the value when you create the
+      # service, and stores it as a secret. It is never written in this file
+      # and never committed to the repository.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+      - key: NODE_VERSION
+        value: "22"

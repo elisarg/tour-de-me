@@ -1,0 +1,13 @@
+{
+  "name": "tour-de-me-prototype",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Tour-de-me interactive prototype — local server with live Claude narration",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build-single-file.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
