@@ -116,46 +116,73 @@ const normaliseTitle = (s) => String(s)
 /* Every outbound request goes through here so that every one of them is
    timed, logged and unable to hang the app. Mirrors how callClaude() is
    the only place that talks to a model. */
-async function getJson(url, { timeoutMs, log, step, body }) {
-  const started = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
+/* v13 — waits between retries after a 429. Deliberately patient: on a shared
+   cloud IP the throttle is other people's traffic as much as ours, so it
+   clears on its own if you give it a moment rather than hammering.
+   Roughly 1.2s, 3s, 6s — about ten seconds of patience in the worst case,
+   spent underneath a loading animation that was already running. */
+const RATE_LIMIT_BACKOFF_MS = [1200, 3000, 6000];
 
-  try {
-    const res = await fetch(url, {
-      method: body ? 'POST' : 'GET',
-      headers: Object.assign(
-        { 'user-agent': USER_AGENT, accept: 'application/json' },
-        body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}
-      ),
-      body: body || undefined,
-      signal: controller.signal
-    });
-    const text = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
-    const data = JSON.parse(text);
-    if (log) {
-      log({
-        type: 'tool_call', step,
-        url: url.length > 300 ? url.slice(0, 300) + '…' : url,
-        httpStatus: res.status, latencyMs: Date.now() - started, ok: true
+async function getJson(url, { timeoutMs, log, step, body }) {
+  let lastErr = null;
+
+  for (let attempt = 0; attempt <= RATE_LIMIT_BACKOFF_MS.length; attempt++) {
+    const started = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
+
+    try {
+      const res = await fetch(url, {
+        method: body ? 'POST' : 'GET',
+        headers: Object.assign(
+          { 'user-agent': USER_AGENT, accept: 'application/json' },
+          body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}
+        ),
+        body: body || undefined,
+        signal: controller.signal
       });
+      const text = await res.text();
+
+      /* 429 (throttled) and 503 (briefly unavailable) are the two that are
+         worth asking again for. Everything else is a real answer: a 404 will
+         still be a 404 in three seconds. */
+      const worthRetrying = res.status === 429 || res.status === 503;
+      if (!res.ok) throw Object.assign(
+        new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`),
+        { httpStatus: res.status, worthRetrying });
+
+      const data = JSON.parse(text);
+      if (log) {
+        log({
+          type: 'tool_call', step,
+          url: url.length > 300 ? url.slice(0, 300) + '…' : url,
+          httpStatus: res.status, latencyMs: Date.now() - started, ok: true,
+          attempt: attempt + 1
+        });
+      }
+      return data;
+    } catch (err) {
+      lastErr = err;
+      const canRetry = err.worthRetrying && attempt < RATE_LIMIT_BACKOFF_MS.length;
+      if (log) {
+        log({
+          type: 'tool_error', step,
+          url: url.length > 300 ? url.slice(0, 300) + '…' : url,
+          message: err.name === 'AbortError'
+            ? `timed out after ${timeoutMs || 8000} ms` : err.message,
+          latencyMs: Date.now() - started,
+          attempt: attempt + 1,
+          retrying: !!canRetry
+        });
+      }
+      if (!canRetry) throw err;
+      await sleep(RATE_LIMIT_BACKOFF_MS[attempt]);
+    } finally {
+      clearTimeout(timer);
     }
-    return data;
-  } catch (err) {
-    if (log) {
-      log({
-        type: 'tool_error', step,
-        url: url.length > 300 ? url.slice(0, 300) + '…' : url,
-        message: err.name === 'AbortError'
-          ? `timed out after ${timeoutMs || 8000} ms` : err.message,
-        latencyMs: Date.now() - started
-      });
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
   }
+
+  throw lastErr;   /* unreachable: the loop either returns or throws */
 }
 
 /* ===================== step 1 — where am I ===================== */
