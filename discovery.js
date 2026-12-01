@@ -513,17 +513,26 @@ async function buildTour({ origin, prefs, minutes, perStop, config, log }) {
 
   const found = [];
   const perLang = {};
+  /* Why a language came back with nothing. This used to be thrown away, and
+     the result was that "no articles here" and "Wikipedia refused us" looked
+     identical from outside — which cost an hour on deploy night, when the
+     app reported an empty Chicago. Keep the reason. */
+  const lookupErrors = {};
   for (const lang of langs) {
     let hits = [];
     try {
       hits = await nearbyArticles(origin.lat, origin.lon, radius,
                                   dcfg.candidateLimit || 50, opts, lang);
-    } catch (e) { hits = []; }   // one language failing must not lose the other
+    } catch (e) {
+      hits = [];                      // one language failing must not lose the other
+      lookupErrors[lang] = e.message;
+    }
     perLang[lang] = hits.length;
     hits.forEach((h) => found.push(h));
   }
   if (!found.length) {
-    return { ok: false, reason: 'nothing_nearby', radius, languages: langs };
+    return { ok: false, reason: 'nothing_nearby', radius, languages: langs,
+             lookupErrors: Object.keys(lookupErrors).length ? lookupErrors : null };
   }
 
   // extracts are per-language, so one batch of lookups per language
