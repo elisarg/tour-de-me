@@ -5384,9 +5384,12 @@ function showNoStops() {
   const b = state.routeBlocked || {};
   show('location');
 
-  $('#nostops-title').textContent = b.reason === 'nothing_sourceable' || b.reason === 'nothing_nearby'
-    ? 'Not enough about this neighbourhood'
-    : "We couldn't build a tour here";
+  $('#nostops-title').textContent =
+    b.reason === 'lookup_rate_limited'
+      ? 'Wikipedia would not answer us just now'
+      : (b.reason === 'nothing_sourceable' || b.reason === 'nothing_nearby')
+        ? 'Not enough about this neighbourhood'
+        : "We couldn't build a tour here";
   $('#nostops-where').textContent = b.where
     ? 'You\'re at ' + b.where + '.'
     : 'We have your position.';
@@ -5430,7 +5433,16 @@ function buildLiveRoute() {
     .then((r) => r.json())
     .then((res) => {
       if (!res.ok || !res.stops || !res.stops.length) {
-        blockRoute((res && res.reason) || 'unknown', liveFailureText(res && res.reason));
+        /* v13 — a refused lookup is not an empty neighbourhood. Both come
+           back as 'nothing_nearby', and saying "there is nothing here" when
+           Wikipedia simply would not answer has the app making a claim about
+           the world on the strength of its own bad luck. Found on deploy
+           night: a shared cloud IP gets rate-limited, and the app reported
+           an empty downtown Chicago. */
+        const throttled = res && res.lookupErrors && Object.keys(res.lookupErrors).some(
+          (k) => /\b429\b|too many requests/i.test(String(res.lookupErrors[k])));
+        const reason = throttled ? 'lookup_rate_limited' : ((res && res.reason) || 'unknown');
+        blockRoute(reason, liveFailureText(reason));
         return;
       }
       applyLiveRoute(res);
@@ -5443,6 +5455,9 @@ function liveFailureText(reason) {
   switch (reason) {
     case 'nothing_nearby':
       return 'there are no documented places within walking distance of you';
+    case 'lookup_rate_limited':
+      return 'Wikipedia is limiting how often we can ask it right now — this is us, ' +
+             'not the neighbourhood. Wait a minute and try again';
     case 'nothing_sourceable':
       return 'nothing nearby has material we could tell you about honestly';
     case 'discovery_off':
